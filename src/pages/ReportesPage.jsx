@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import api from "../api/axios";
+import FiltrosReportes from "../components/FiltrosReportes";
 import { useAuth } from "../context/AuthContext";
 import { mensajeDeApi } from "../utils/errores";
 
@@ -15,32 +16,41 @@ export default function ReportesPage() {
   const [deleteError, setDeleteError] = useState("");
   const [estadoError, setEstadoError] = useState("");
   const { user, isAdmin } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const consulta = searchParams.toString();
 
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [formError, setFormError] = useState("");
 
   useEffect(() => {
-    fetchAll();
-  }, []);
+    // Si los filtros cambian antes de que llegue la respuesta, se descarta.
+    let vigente = true;
 
-  async function fetchAll() {
-    setLoading(true);
-    setError("");
+    async function cargar() {
+      setLoading(true);
+      setError("");
 
-    try {
-      const [reportesRes, categoriasRes] = await Promise.all([
-        api.get("/reportes"),
-        api.get("/categorias"),
-      ]);
-      setReportes(reportesRes.data);
-      setCategorias(categoriasRes.data);
-    } catch {
-      setError("No se pudieron cargar los reportes.");
-    } finally {
-      setLoading(false);
+      try {
+        const [reportesRes, categoriasRes] = await Promise.all([
+          api.get(`/reportes?${consulta}`),
+          api.get("/categorias"),
+        ]);
+        if (!vigente) return;
+        setReportes(reportesRes.data);
+        setCategorias(categoriasRes.data);
+      } catch (err) {
+        if (vigente) setError(mensajeDeApi(err, "No se pudieron cargar los reportes."));
+      } finally {
+        if (vigente) setLoading(false);
+      }
     }
-  }
+
+    cargar();
+    return () => {
+      vigente = false;
+    };
+  }, [consulta]);
 
   function startEdit(reporte) {
     setEditingId(reporte.id);
@@ -168,6 +178,15 @@ export default function ReportesPage() {
       </form>
 
       {formError && <p className="error">{formError}</p>}
+
+      <h2>Filtrar</h2>
+      <FiltrosReportes
+        params={searchParams}
+        categorias={categorias}
+        estados={ESTADOS}
+        onFiltrar={setSearchParams}
+      />
+
       {loading && <p>Cargando...</p>}
       {error && <p className="error">{error}</p>}
       {deleteError && <p className="error">{deleteError}</p>}
@@ -215,7 +234,7 @@ export default function ReportesPage() {
               )}
             </li>
           ))}
-          {reportes.length === 0 && <p>No hay reportes todavía.</p>}
+          {reportes.length === 0 && <p>{consulta ? "Ningún reporte coincide con los filtros." : "No hay reportes todavía."}</p>}
         </ul>
       )}
     </div>
