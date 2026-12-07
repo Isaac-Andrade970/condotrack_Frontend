@@ -1,0 +1,52 @@
+
+name: CI Mobile - CondoTrack
+
+on:
+  push:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/mobile-ci.yml'
+  pull_request:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/mobile-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mobile-ci:
+    name: Verificar React Native
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci --no-audit --no-fund
+
+      - name: Verificar ESLint
+        run: npm run lint
+
+      - name: Ejecutar pruebas Jest
+        run: npm test -- --ci --runInBand
+
+      - name: Verificar TypeScript
+        run: npx tsc --noEmit
+
+      - name: Auditar dependencias
+        run: npm audit --audit-level=high
