@@ -21,6 +21,14 @@ import {
 const ajeno: Reporte = { ...reporteBase, id: 8, titulo: 'Fuga de agua', usuario_id: 2 };
 const usuario = { id: 1, rol: 'residente' };
 
+
+async function asentar() {
+  await ReactTestRenderer.act(async () => {
+    await new Promise<void>(resolver => setTimeout(resolver, 80));
+  });
+}
+
+
 async function montar(service: ReportesService, activa = true) {
   const onAbrir = jest.fn();
   const onNuevo = jest.fn();
@@ -36,8 +44,12 @@ async function montar(service: ReportesService, activa = true) {
       />,
     );
   });
+  // Esperar la actualización interna de FlatList.
+  await asentar();
+
   return { renderer, onAbrir, onNuevo };
 }
+
 
 describe('ReportesListScreen', () => {
   test('muestra los reportes y marca solo los del usuario', async () => {
@@ -109,9 +121,14 @@ describe('ReportesListScreen', () => {
           activa
         />,
       );
+   
     });
+
+    // Esperar la actualización interna del listado tras activarlo.
+    await asentar();
 
     expect(service.listar).toHaveBeenCalledTimes(1);
     expect(existe(renderer, 'reporte-7')).toBe(true);
+
   });
 });

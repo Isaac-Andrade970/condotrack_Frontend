@@ -1,9 +1,7 @@
 import { repartirErroresDeApi } from './errores';
 import { Categoria, DatosReporte, ErroresCampos, Estado, Reporte } from './tipos';
 
-// Contrato mínimo con el cliente HTTP de la app. Devuelve siempre la respuesta
-// (sea 2xx o no) y solo rechaza la promesa cuando no hubo conexión. Así este
-// servicio no depende de cómo la app guarda el token ni de dónde sale la URL.
+// El cliente HTTP devuelve tambien las respuestas 4xx/5xx; solo rechaza por red.
 export type HttpMetodo = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 export type HttpRespuesta = { status: number; data: unknown };
 export interface Http {
@@ -11,25 +9,59 @@ export interface Http {
 }
 
 export type ErrorApi = {
-  // 0 = no hubo conexión.
   status: number;
-  // Texto listo para mostrar: nunca JSON crudo ni trazas.
   mensaje: string;
   campos: ErroresCampos;
 };
 
 export type Resultado<T> = { ok: true; data: T } | { ok: false; error: ErrorApi };
 
+// Contrato de SCRUM-224 (backend PR #63). Todos los filtros son opcionales.
+export type FiltrosReportes = {
+  q?: string;
+  estado?: Estado;
+  categoria_id?: number;
+  torre?: string;
+  desde?: string; // AAAA-MM-DD
+  hasta?: string; // AAAA-MM-DD
+  page?: number;
+  per_page?: number;
+};
+
 export type ReportesService = {
   listarCategorias(): Promise<Resultado<Categoria[]>>;
   crear(datos: DatosReporte): Promise<Resultado<Reporte>>;
   actualizar(id: number, datos: DatosReporte): Promise<Resultado<Reporte>>;
-  listar(): Promise<Resultado<Reporte[]>>;
+  // Sin filtros sigue haciendo GET /reportes como en Tarea 2.
+  listar(filtros?: FiltrosReportes): Promise<Resultado<Reporte[]>>;
   obtener(id: number): Promise<Resultado<Reporte>>;
-  // Para un administrador sobre un reporte ajeno: el PATCH lleva solo `estado`.
   cambiarEstado(id: number, estado: Estado): Promise<Resultado<Reporte>>;
   eliminar(id: number): Promise<Resultado<null>>;
 };
+
+// Evita interpolar valores sin codificar y omite filtros vacios.
+export function rutaDeListado(filtros: FiltrosReportes = {}): string {
+  const pares: Array<[string, string]> = [];
+  const claves: Array<keyof FiltrosReportes> = [
+    'q', 'estado', 'categoria_id', 'torre', 'desde', 'hasta', 'page', 'per_page',
+  ];
+
+  for (const clave of claves) {
+    const valor = filtros[clave];
+    if (valor === undefined || valor === null || String(valor).trim() === '') {
+      continue;
+    }
+    pares.push([clave, String(valor).trim()]);
+  }
+
+  if (!pares.length) {
+    return '/reportes';
+  }
+  const query = pares
+    .map(([clave, valor]) => `${encodeURIComponent(clave)}=${encodeURIComponent(valor)}`)
+    .join('&');
+  return `/reportes?${query}`;
+}
 
 function textos(valor: unknown): string[] {
   return Array.isArray(valor) ? valor.filter(v => typeof v === 'string') : [];
@@ -39,7 +71,8 @@ function errorDeRespuesta({ status, data }: HttpRespuesta): ErrorApi {
   const cuerpo = (data ?? {}) as { error?: unknown; errors?: unknown };
 
   if (status === 422) {
-    const { campos, generales } = repartirErroresDeApi(textos(cuerpo.errors));
+    const mensajes = textos(cuerpo.errors);
+    const { campos, generales } = repartirErroresDeApi(mensajes);
     return {
       status,
       campos,
@@ -95,7 +128,6 @@ function cuerpoDe(datos: DatosReporte, incluirEstado: boolean) {
   return incluirEstado ? { ...cuerpo, estado: datos.estado } : cuerpo;
 }
 
-// DELETE responde 204 sin cuerpo: solo importa si salió bien.
 async function sinCuerpo(promesa: Promise<Resultado<unknown>>): Promise<Resultado<null>> {
   const resultado = await promesa;
   return resultado.ok ? { ok: true, data: null } : resultado;
@@ -104,13 +136,11 @@ async function sinCuerpo(promesa: Promise<Resultado<unknown>>): Promise<Resultad
 export function crearReportesService(http: Http): ReportesService {
   return {
     listarCategorias: () => pedir<Categoria[]>(http, 'GET', '/categorias'),
-    // Al crear no se envía estado: la API lo deja en "pendiente".
     crear: datos => pedir<Reporte>(http, 'POST', '/reportes', cuerpoDe(datos, false)),
     actualizar: (id, datos) =>
       pedir<Reporte>(http, 'PATCH', `/reportes/${id}`, cuerpoDe(datos, true)),
-    listar: () => pedir<Reporte[]>(http, 'GET', '/reportes'),
+    listar: filtros => pedir<Reporte[]>(http, 'GET', rutaDeListado(filtros)),
     obtener: id => pedir<Reporte>(http, 'GET', `/reportes/${id}`),
-    // Solo `estado`: si el PATCH de un administrador trae cualquier otro campo, la API responde 403.
     cambiarEstado: (id, estado) =>
       pedir<Reporte>(http, 'PATCH', `/reportes/${id}`, { estado }),
     eliminar: id => sinCuerpo(pedir<unknown>(http, 'DELETE', `/reportes/${id}`)),
