@@ -32,4 +32,7 @@ Prevenir que credenciales, claves privadas, tokens u otros secretos ingresen al 
 
 - La auditoría de dependencias de SCRUM-241, el 7 de diciembre de 2026, dejó **26 hallazgos moderados** relacionados con dependencias transitivas (incluida `glob`). No son hallazgos de Gitleaks y requieren una revisión posterior con actualizaciones compatibles.
 - La ausencia de alertas del escáner no garantiza ausencia de vulnerabilidades ni sustituye controles de acceso y rotación de credenciales.
-- Estado del escaneo Gitleaks: **pendiente de ejecutar y validar en GitHub Actions**; no marcar como aprobado antes de verificar el job.
+- Estado del escaneo Gitleaks: validado el 7 de diciembre de 2026.
+- Evidencia: https://github.com/Isaac-Andrade970/condotrack_Frontend/actions/runs/47866932982
+- Resultado: 34 commits examinados, sin secretos detectados.
+- Alcance: historial alcanzable desde la rama feature/scrum-242-gitleaks.
