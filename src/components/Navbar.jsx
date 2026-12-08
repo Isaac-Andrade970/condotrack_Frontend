@@ -2,7 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 export default function Navbar() {
-  const { user, logout } = useAuth();
+  const { user, logout, isAdmin } = useAuth();
   const navigate = useNavigate();
 
   function handleLogout() {
@@ -18,6 +18,7 @@ export default function Navbar() {
         <nav className="navbar-links">
           <Link to="/reportes">Reportes</Link>
           <Link to="/categorias">Categorías</Link>
+          {isAdmin && <Link to="/dashboard">Dashboard</Link>}
         </nav>
       )}
 
