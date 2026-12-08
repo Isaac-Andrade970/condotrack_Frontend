@@ -5,6 +5,8 @@ import { Reporte } from '../reportes/tipos';
 export type RootStackParamList = {
   Login: undefined;
   Reportes: undefined;
+  // Solo se registra para cuentas con rol administrador.
+  Metricas: undefined;
   // `reporte` es el que se muestra al instante mientras el detalle se actualiza desde la API.
   ReporteDetalle: { reporteId: number; reporte?: Reporte };
   // Sin `reporte` crea; con `reporte` edita.
