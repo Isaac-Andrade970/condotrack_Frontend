@@ -217,7 +217,7 @@ publican en el repositorio.
 - Cambio de estado de reportes ajenos para administradores
 - Comentarios por reporte
 - Mensajes claros cuando la API responde `403` (sin permiso)
-- Búsqueda y filtrado avanzado de reportes (texto, estado, categoría y fechas), con paginación
+- Búsqueda y filtrado avanzado de reportes (texto, estado, categoría, torre/unidad y fechas). La web muestra el listado completo; la paginación de a 20 es de la app móvil
 - Dashboard de métricas para administradores (`/dashboard`): total de reportes y conteo por estado y por categoría
 
 ## Permisos por rol
@@ -263,13 +263,13 @@ protegidos, análisis con Brakeman y bundler-audit) está en el
 
 ## Mejora arquitectónica y performance
 
-La mejora arquitectónica (extracción de `ReportesQuery` para los filtros de reportes) y la
-optimización de performance de la API se aplicaron en el repositorio del backend, y ahí
-está su documentación. La performance se mide con Postman (Collection Runner, al menos
+La mejora arquitectónica y la optimización de performance de la API están en el repositorio
+del backend, con su documentación. La performance se mide con Postman (Collection Runner,
 30 iteraciones) antes y después del cambio:
 
-- [Medición ANTES de la optimización](https://github.com/Isaac-Andrade970/condotrack_Backend/blob/main/docs/performance/antes.md)
-  y sus [tiempos en CSV](https://github.com/Isaac-Andrade970/condotrack_Backend/blob/main/docs/performance/antes_tiempos.csv)
+- **Mejora arquitectónica:** reglas de autorización de reportes extraídas del controlador a `ReportePolicy` y filtros a `ReportesQuery`: [`docs/arquitectura/mejora.md`](https://github.com/Isaac-Andrade970/condotrack_Backend/blob/main/docs/arquitectura/mejora.md) (PR [#76](https://github.com/Isaac-Andrade970/condotrack_Backend/pull/76) y [#63](https://github.com/Isaac-Andrade970/condotrack_Backend/pull/63))
+- **Performance de `GET /reportes`:** [diagnóstico](https://github.com/Isaac-Andrade970/condotrack_Backend/blob/main/docs/performance/diagnostico.md), [corrección con 5 índices](https://github.com/Isaac-Andrade970/condotrack_Backend/blob/main/docs/performance/correccion.md) (PR [#75](https://github.com/Isaac-Andrade970/condotrack_Backend/pull/75)), [medición ANTES](https://github.com/Isaac-Andrade970/condotrack_Backend/blob/main/docs/performance/antes.md) y [medición DESPUÉS](https://github.com/Isaac-Andrade970/condotrack_Backend/blob/main/docs/performance/despues.md) con capturas del Runner. La mejora es clara en la búsqueda de texto (≈ 18–22 %) y pequeña en el resto con 5.003 reportes.
+- [Tiempos ANTES en CSV](https://github.com/Isaac-Andrade970/condotrack_Backend/blob/main/docs/performance/antes_tiempos.csv)
 - [Colección de Postman exportada](https://github.com/Isaac-Andrade970/condotrack_Backend/blob/main/docs/postman/CondoTrack_T3_collection.json)
 - [Revisión de seguridad con su evidencia](https://github.com/Isaac-Andrade970/condotrack_Backend/blob/main/docs/seguridad.md)
 
