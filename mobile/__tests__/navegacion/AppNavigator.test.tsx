@@ -23,6 +23,11 @@ jest.mock('../../src/reportes/servicio', () => ({
   reportesService: require('../../test-utils/ayudas').crearService(),
 }));
 
+// No importar Axios/configuracion nativa de metricas al probar el navegador.
+jest.mock('../../src/metricas/servicio', () => ({
+  metricasService: { obtener: jest.fn() },
+}));
+
 jest.mock('../../src/screens/LoginScreen', () => {
   const { Text } = require('react-native');
   return {
@@ -44,8 +49,6 @@ function sesion(isLoggedIn: boolean, loading = false) {
   });
 }
 
-// La lista (FlatList) actualiza su estado con un temporizador interno de ~50 ms.
-// Se espera dentro de act para que ese aviso no ensucie la salida de los tests.
 async function asentar() {
   await ReactTestRenderer.act(async () => {
     await new Promise<void>(resolver => setTimeout(resolver, 80));
@@ -73,43 +76,31 @@ beforeEach(() => {
 describe('AppNavigator', () => {
   test('sin sesión muestra el login y no pide reportes', async () => {
     sesion(false);
-
     const renderer = await montar();
-
     expect(existe(renderer, 'pantalla-login')).toBe(true);
     expect(reportesService.listar).not.toHaveBeenCalled();
   });
 
   test('con sesión muestra el listado de reportes', async () => {
     sesion(true);
-
     const renderer = await montar();
-
     expect(existe(renderer, 'pantalla-login')).toBe(false);
     expect(reportesService.listar).toHaveBeenCalled();
-    expect(textoDe(porId(renderer, 'reporte-7'))).toContain(
-      'Ascensor detenido',
-    );
+    expect(textoDe(porId(renderer, 'reporte-7'))).toContain('Ascensor detenido');
   });
 
   test('del listado se llega al detalle del reporte', async () => {
     sesion(true);
     const renderer = await montar();
-
     await ir(renderer, 'reporte-7');
-
-    expect(textoDe(porId(renderer, 'detalle-titulo'))).toContain(
-      'Ascensor detenido',
-    );
+    expect(textoDe(porId(renderer, 'detalle-titulo'))).toContain('Ascensor detenido');
     expect(reportesService.obtener).toHaveBeenCalledWith(7);
   });
 
   test('del listado se llega al formulario de un reporte nuevo', async () => {
     sesion(true);
     const renderer = await montar();
-
     await ir(renderer, 'boton-nuevo');
-
     expect(existe(renderer, 'campo-titulo')).toBe(true);
     expect(existe(renderer, 'boton-guardar')).toBe(true);
   });
@@ -118,11 +109,7 @@ describe('AppNavigator', () => {
     sesion(true);
     const renderer = await montar();
     await ir(renderer, 'reporte-7');
-
     await ir(renderer, 'boton-editar');
-
-    expect(porId(renderer, 'campo-titulo').props.value).toBe(
-      'Ascensor detenido',
-    );
+    expect(porId(renderer, 'campo-titulo').props.value).toBe('Ascensor detenido');
   });
 });
