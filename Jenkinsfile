@@ -56,6 +56,25 @@ pipeline {
             }
         }
 
+        stage('Mobile CI') {
+            when {
+                not { branch 'production' }
+            }
+            steps {
+                script {
+                    docker.image(env.NODE_IMAGE).inside('-u root:root') {
+                        dir('mobile') {
+                            sh 'npm ci --no-audit --no-fund'
+                            sh 'npm run lint'
+                            sh 'npm test -- --ci --runInBand'
+                            sh 'npx tsc --noEmit'
+                            sh 'npm audit --audit-level=high'
+                        }
+                    }
+                }
+            }
+        }
+
         stage('Build image') {
             steps {
                 sh '''
@@ -103,14 +122,15 @@ pipeline {
 
     post {
         always {
-            // `dist/` queda creado por root dentro del contenedor node; limpiarlo para el
-            // proximo build.
-            sh 'docker run --rm -v "$WORKSPACE:/w" alpine rm -rf /w/dist /w/node_modules >/dev/null 2>&1 || true'
-            // Lo que haya quedado de root en el workspace (el contenedor corre con -u root:root)
-            // impide que Jenkins lo borre en el checkout siguiente y el build falla (pasó con el
-            // build de production del 26 de oct). Se devuelve a uid 1000; `|| true` no falla el build.
+            // Limpiar archivos generados por el build web y el CI movil.
+            sh 'docker run --rm -v "$WORKSPACE:/w" alpine rm -rf /w/dist /w/node_modules /w/mobile/node_modules >/dev/null 2>&1 || true'
+
+            // Restaurar permisos para evitar errores en el siguiente build.
             sh 'docker run --rm -v "$WORKSPACE:/w" alpine chown -R 1000:1000 /w >/dev/null 2>&1 || true'
+
+            // Limpiar imagenes Docker sin uso.
             sh 'docker image prune -f --filter "label=service=$APP_NAME" >/dev/null 2>&1 || true'
         }
     }
 }
+
