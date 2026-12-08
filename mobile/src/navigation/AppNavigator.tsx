@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, ActivityIndicator, Button, StyleSheet } from 'react-native';
 
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, useNavigation } from '@react-navigation/native';
+import type { NavigationProp } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { useAuth } from '../context/AuthContext';
@@ -11,6 +12,7 @@ import {
   ReporteFormularioScreen,
   ReportesScreen,
 } from './pantallasReportes';
+import { MetricasRoute } from './pantallasMetricas';
 import { RootStackParamList } from './tipos';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -29,8 +31,25 @@ function BotonCerrarSesion() {
   );
 }
 
+// Componente estable: evita crear un nuevo headerRight en cada render.
+function AccionesEncabezadoReportes() {
+  const { user } = useAuth();
+  const navigation = useNavigation<NavigationProp<RootStackParamList>>();
+  const esAdministrador = user?.rol === 'administrador';
+
+  return (
+    <View style={styles.headerActions}>
+      {esAdministrador && (
+        <Button title="Métricas" onPress={() => navigation.navigate('Metricas')} />
+      )}
+      <BotonCerrarSesion />
+    </View>
+  );
+}
+
 export default function AppNavigator() {
-  const { isLoggedIn, loading } = useAuth();
+  const { isLoggedIn, loading, user } = useAuth();
+  const esAdministrador = user?.rol === 'administrador';
 
   if (loading) {
     return (
@@ -48,7 +67,7 @@ export default function AppNavigator() {
             <Stack.Screen
               name="Reportes"
               component={ReportesScreen}
-              options={{ title: 'CondoTrack', headerRight: BotonCerrarSesion }}
+              options={{ title: 'CondoTrack', headerRight: AccionesEncabezadoReportes }}
             />
             <Stack.Screen
               name="ReporteDetalle"
@@ -60,6 +79,13 @@ export default function AppNavigator() {
               component={ReporteFormularioScreen}
               options={{ title: 'Reporte' }}
             />
+            {esAdministrador && (
+              <Stack.Screen
+                name="Metricas"
+                component={MetricasRoute}
+                options={{ title: 'Métricas de reportes' }}
+              />
+            )}
           </>
         ) : (
           <Stack.Screen
@@ -79,4 +105,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });
